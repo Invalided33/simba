@@ -828,7 +828,7 @@ macro_rules! impl_float_simd (
 
             #[inline(always)]
             fn simd_to_exp(self) -> (Self::SimdRealField, Self) {
-                let ge = self.simd_ge(Self::one());
+                let ge = self.simd_ge(Self::zero());
                 let exp = Self::one().select(ge, -Self::one());
                 (self * exp, exp)
             }
