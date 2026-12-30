@@ -5,7 +5,7 @@ use std::fmt::Debug;
 use std::ops::Neg;
 
 use crate::scalar::{ComplexField, Field, SubsetOf, SupersetOf};
-use crate::simd::{SimdRealField, SimdValue};
+use crate::simd::{SimdPartialOrd, SimdRealField, SimdValue};
 
 /// Lane-wise generalisation of `ComplexField` for SIMD complex fields.
 ///
@@ -117,39 +117,23 @@ SubsetOf<Self>
     /// Cardinal sine
     #[inline]
     fn simd_sinc(self) -> Self {
-        if self.is_zero() {
-            Self::one()
-        } else {
-            self.clone().simd_sin() / self
-        }
+        div_or_one(self.clone().simd_sin(), self)
     }
 
     #[inline]
     fn simd_sinhc(self) -> Self {
-        if self.is_zero() {
-            Self::one()
-        } else {
-            self.clone().simd_sinh() / self
-        }
+        div_or_one(self.clone().simd_sinh(), self)
     }
 
     /// Cardinal cos
     #[inline]
     fn simd_cosc(self) -> Self {
-        if self.is_zero() {
-            Self::one()
-        } else {
-            self.clone().simd_cos() / self
-        }
+        div_or_one(self.clone().simd_cos(), self)
     }
 
     #[inline]
     fn simd_coshc(self) -> Self {
-        if self.is_zero() {
-            Self::one()
-        } else {
-            self.clone().simd_cosh() / self
-        }
+        div_or_one(self.clone().simd_cosh(), self)
     }
 
     fn simd_log(self, base: Self::SimdRealField) -> Self;
@@ -171,6 +155,16 @@ SubsetOf<Self>
 
     /// Computes the product of all the lanes of `self`.
     fn simd_horizontal_product(self) -> Self::Element;
+}
+
+/// Divides `num` by `den` on the lanes where `den` isn't zero, and gives one on the other lanes.
+///
+/// This can't branch on `den.is_zero()`, which is only true if every lane is zero.
+#[inline]
+fn div_or_one<T: SimdComplexField>(num: T, den: T) -> T {
+    let is_zero = den.clone().simd_norm1().simd_eq(T::SimdRealField::zero());
+    let den = T::one().select(is_zero, den);
+    T::one().select(is_zero, num / den)
 }
 
 // Blanket impl: ComplexField => SimdComplexField
